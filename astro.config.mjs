@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   site: 'https://jin-cha-droid.github.io',
-  base: '/',
+  base: '/jin-cha-droid.github.io',
   trailingSlash: 'ignore',
   build: {
     inlineStylesheets: 'auto',
