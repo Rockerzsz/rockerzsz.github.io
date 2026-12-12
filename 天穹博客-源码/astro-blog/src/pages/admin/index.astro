@@ -1,0 +1,73 @@
+---
+// /admin 命中这里：做引导 + 一键进入 CMS 应用（/admin/app）
+import Base from '@/layouts/Base.astro';
+import { site } from '@/site.config';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const repo = site.giscus.repo || 'yourname/your-repo';
+const configured = site.giscus.repo !== '';
+---
+
+<Base title="后台管理" description="内容管理后台" noindex>
+  <div class="container container-narrow admin">
+    <header class="page-head">
+      <h1>内容后台</h1>
+      <p>文章以 Markdown 存在仓库里，后台保存即提交，GitHub Actions 自动构建上线。</p>
+    </header>
+
+    <div class="card box">
+      <h2>进入编辑器</h2>
+      <p class="muted">
+        点击下方按钮进入 Decap CMS，首次使用需用 GitHub 账号登录并授权本仓库读写权限。
+      </p>
+      <p><a class="btn btn-primary" href={base + '/admin/app'}>进入 Decap CMS →</a></p>
+      <ul class="tips">
+        <li>
+          若进入后报 <code>404: Not Found</code> 或空白，说明
+          <code>src/pages/admin/config.yml.ts</code> 顶部的 <code>REPO</code> 还是占位值
+          （当前站点配置里的仓库：<code>{repo}</code>{configured ? '' : '，未配置'}）。
+        </li>
+        <li>
+          登录走 OAuth。免费零配置做法是用公共代理
+          <code>https://decap-cms-oauth.netlify.app</code>（配置里已默认填好）；
+          在意授权流程经手第三方的话，把
+          <code>decaporg/decap-cms-oauth-server</code> 部署到 Vercel，再替换配置里的
+          <code>base_url</code> 即可。
+        </li>
+        <li>
+          也可以完全不用后台：直接编辑 <code>src/content/blog/*.md</code> 后
+          <code>git push</code>，效果一模一样。
+        </li>
+      </ul>
+    </div>
+
+    <div class="card box">
+      <h2>常用操作</h2>
+      <table class="ops">
+        <tbody>
+          <tr><td>新建文章</td><td><code>npm run new -- "我的第一篇文章"</code></td></tr>
+          <tr><td>本地预览</td><td><code>npm run dev</code> → http://localhost:4321</td></tr>
+          <tr><td>构建并检查</td><td><code>npm run build &amp;&amp; npm run preview</code></td></tr>
+          <tr><td>发布上线</td><td><code>git push</code> 到 main，Actions 自动构建部署</td></tr>
+          <tr><td>改全站信息</td><td><code>src/site.config.ts</code></td></tr>
+          <tr><td>开评论</td><td>仓库 Settings → Features 开启 Discussions，装 giscus App，再到 <code>site.config.ts</code> 填 ID</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .box { padding: 1.5rem; margin-bottom: 1.25rem; }
+  .box h2 { margin: 0 0 0.6rem; font-size: 1.1rem; }
+  .tips { margin: 1rem 0 0; padding-left: 1.1rem; color: var(--text-soft); font-size: 0.88rem; line-height: 1.95; }
+  .tips code, .ops code {
+    font-family: var(--font-mono); font-size: 0.85em;
+    padding: 0.1em 0.35em; background: var(--bg-soft);
+    border: 1px solid var(--border); border-radius: 4px;
+  }
+  .ops { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .ops td { padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+  .ops td:first-child { width: 8rem; color: var(--text-soft); }
+  .ops tr:last-child td { border-bottom: 0; }
+</style>

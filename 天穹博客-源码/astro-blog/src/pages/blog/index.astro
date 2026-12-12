@@ -1,0 +1,81 @@
+---
+import Base from '@/layouts/Base.astro';
+import PostCard from '@/components/PostCard.astro';
+import Pagination from '@/components/Pagination.astro';
+import { getPosts, groupByTag, groupByCategory, paginate } from '@/lib/content';
+import { site } from '@/site.config';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const { total } = paginate(posts, 1);
+  // 第 1 页由 index.astro 自己渲染；这里产出 /blog/2、/blog/3 …
+  return Array.from({ length: Math.max(0, total - 1) }, (_, i) => ({
+    params: { page: String(i + 2) },
+  }));
+}
+
+const page = Number(Astro.params.page ?? '1');
+const posts = await getPosts();
+const { items, page: cur, total } = paginate(posts, page);
+const tags = groupByTag(posts);
+const categories = groupByCategory(posts);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const isFirst = cur === 1;
+---
+
+<Base
+  title={isFirst ? '文章' : `文章 · 第 ${cur} 页`}
+  description={`共 ${posts.length} 篇文章，按发布时间倒序排列。${site.description}`}
+>
+  <div class="container container-narrow">
+    <header class="page-head">
+      <h1>全部文章</h1>
+      <p>共 {posts.length} 篇 · 第 {cur} / {total} 页</p>
+    </header>
+
+    {isFirst && (
+      <div class="filters">
+        <a href={base + '/blog'} class:list={['fchip', { on: true }]}>全部</a>
+        {categories.slice(0, 8).map(([c, list]) => (
+          <a class="fchip" href={base + `/categories/${encodeURIComponent(c)}/`}>{c} ({list.length})</a>
+        ))}
+      </div>
+    )}
+
+    <div class="post-list">
+      {items.map((p) => <PostCard post={p} />)}
+    </div>
+
+    <Pagination page={cur} total={total} base={base + '/blog'} />
+
+    {isFirst && tags.length > 0 && (
+      <section style="margin-top:3rem">
+        <h2 class="section-title">标签云</h2>
+        <div class="tag-cloud">
+          {tags.map(([t, list]) => (
+            <a class="tag-chip" href={base + `/tags/${encodeURIComponent(t)}/`}>{t} ({list.length})</a>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+</Base>
+
+<style>
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1.5rem;
+  }
+  .fchip {
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-soft);
+    font-size: 0.83rem;
+  }
+  .fchip:hover { color: var(--brand); border-color: var(--brand); text-decoration: none; }
+  .fchip.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); font-weight: 600; }
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+</style>

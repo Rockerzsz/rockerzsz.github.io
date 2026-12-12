@@ -1,0 +1,51 @@
+---
+import Base from '@/layouts/Base.astro';
+import { getNotes, formatDate } from '@/lib/content';
+import { site } from '@/site.config';
+
+const notes = await getNotes();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Base title="随手记" description={`短内容、碎片想法与书签。${site.description}`}>
+  <div class="container container-narrow">
+    <header class="page-head">
+      <h1>随手记</h1>
+      <p>不成体系的短内容，想到就写。共 {notes.length} 条。</p>
+    </header>
+
+    {notes.length > 0 ? (
+      <ul class="notes">
+        {notes.map((n) => (
+          <li class="note">
+            <div class="note-top">
+              <time datetime={n.data.date.toISOString()}>{formatDate(n.data.date)}</time>
+              {n.data.tags.map((t) => (
+                <a class="tag-chip" href={base + `/tags/${encodeURIComponent(t)}/`}>{t}</a>
+              ))}
+            </div>
+            <h2><a href={base + `/notes/${n.id}/`}>{n.data.title}</a></h2>
+            <a class="note-link" href={base + `/notes/${n.id}/`}>阅读 →</a>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div class="empty">还没有随笔。在 <code>src/content/notes/</code> 新建 .md 即可。</div>
+    )}
+  </div>
+</Base>
+
+<style>
+  .notes { list-style: none; margin: 0; padding: 0; }
+  .note { padding: 1.35rem 0; border-bottom: 1px solid var(--border); }
+  .note:first-child { padding-top: 0; }
+  .note-top {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 0.55rem;
+    color: var(--text-faint); font-size: 0.8rem;
+  }
+  .note h2 { margin: 0.5rem 0 0.4rem; font-size: 1.15rem; line-height: 1.45; }
+  .note h2 a { color: var(--text); }
+  .note h2 a:hover { color: var(--brand); text-decoration: none; }
+  .note-link { font-size: 0.85rem; color: var(--text-soft); }
+  .note-link:hover { color: var(--brand); text-decoration: none; }
+</style>

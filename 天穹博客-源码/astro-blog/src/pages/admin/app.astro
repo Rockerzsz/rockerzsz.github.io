@@ -1,0 +1,88 @@
+---
+// Decap CMS 的 React 应用挂在这个路径（/admin/app）。
+// 为什么不放 /admin/index.html：Astro 不允许手写带点号的路由文件，
+// 而 GitHub Pages 对目录请求会先找 index.html —— 所以它只能由引导页链接进来，
+// 配合 config 里的 history 路由模式使用。
+const CMS_VERSION = '3.19.0';
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Decap CMS</title>
+    <style>
+      html, body { margin: 0; padding: 0; height: 100%; background: #fbfbf9; }
+      .boot {
+        display: grid; place-items: center; height: 100vh; padding: 2rem;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: #57606a; font-size: 14px; text-align: center; line-height: 1.8;
+      }
+      .boot strong { display: block; color: #1f2328; font-size: 15px; margin-bottom: 6px; }
+      .boot code {
+        font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px;
+        background: #f4f4f0; border: 1px solid #e5e5e0; border-radius: 4px; padding: 1px 5px;
+      }
+      @media (prefers-color-scheme: dark) {
+        html, body { background: #16181c; }
+        .boot { color: #a8b0b8; } .boot strong { color: #e6e6e4; }
+        .boot code { background: #1d2024; border-color: #2a2e34; }
+      }
+      #cms-root:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="boot" id="boot">
+      <div>
+        <strong>正在加载内容后台…</strong>
+        首次需从 CDN 拉取编辑器（约 1 MB），之后走浏览器缓存。
+      </div>
+    </div>
+    <div id="cms-root"></div>
+
+    <script is:inline define:vars={{ CMS_VERSION, BASE: import.meta.env.BASE_URL }}>
+      // 关键：GitHub Pages 没有服务端 rewrite，CMS 必须用 history 模式，
+      // 且 config 要用绝对地址，否则在 /admin/app 这类子路径下会取错。
+      window.CMS_CONFIG_URL = (window.location.origin + BASE + 'admin/config.yml').replace(/\/\/admin/, '/admin');
+      window.setTimeout(function () {
+        var b = document.getElementById('boot');
+        if (b && !document.querySelector('.nc-root, #cms-root *')) {
+          b.innerHTML =
+            '<div><strong>编辑器没能启动</strong>' +
+            '请检查：① 网络能否访问 unpkg.com；② <code>admin/config.yml</code> 里的 <code>repo</code> 是否已改成自己的仓库。<br />' +
+            '也可直接在本地编辑 <code>src/content/blog/*.md</code> 后 git push。</div>';
+        }
+      }, 12000);
+    </script>
+
+    <script is:inline src={"https://unpkg.com/decap-cms@" + CMS_VERSION + "/dist/decap-cms.js"}></script>
+
+    <script is:inline>
+      // decap-cms.js 加载完会暴露 window.CMS（自动初始化，读取 <link rel="cms-config-url"> 或默认 /admin/config.yml）
+      (function () {
+        function boot() {
+          var boot_el = document.getElementById('boot');
+          if (window.CMS && typeof window.CMS.init === 'function') {
+            try {
+              window.CMS.init({ config: { load_config_file: true, base_url: window.CMS_CONFIG_URL } });
+            } catch (e) {
+              /* CMS 已自动初始化时忽略 */
+            }
+          }
+          // 出现编辑器界面后移除 loading
+          var t = setInterval(function () {
+            if (document.querySelector('.nc-root') || document.querySelector('#cms-root *')) {
+              if (boot_el) boot_el.remove();
+              clearInterval(t);
+            }
+          }, 300);
+          setTimeout(function () { clearInterval(t); }, 20000);
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+        else boot();
+      })();
+    </script>
+  </body>
+</html>

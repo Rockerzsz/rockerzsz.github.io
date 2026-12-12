@@ -1,0 +1,191 @@
+---
+import { site } from '@/site.config';
+import { absUrl, escapeHtml } from '@/lib/utils';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import Search from '@/components/Search.astro';
+import ThemeInit from '@/components/ThemeInit.astro';
+import '@/styles/global.css';
+
+/**
+ * 主题皮肤开关（三选一，默认 A）：
+ *   A 技术博客风 —— 只加载 global.css，绿色点缀 + 代码块高亮（当前）
+ *   B 杂志卡片风 —— 追加 theme-magazine.css，暖橘红 + 卡片栅格 + 首字下沉
+ *   C 极简日记风 —— 追加 theme-minimal.css，纯文字、无卡片、宽行距
+ * 切换方法：把下面对应那行的注释去掉，同时注释掉其它两个。
+ */
+// import '@/styles/theme-magazine.css'; // 方案 B
+// import '@/styles/theme-minimal.css';  // 方案 C
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** og:type，文章页传 article */
+  type?: 'website' | 'article';
+  /** 文章页补充发布时间等 */
+  article?: { publishedTime?: string; modifiedTime?: string; tags?: string[] };
+  image?: string;
+  /** 是否禁用索引（草稿、标签页等） */
+  noindex?: boolean;
+  /** 关闭默认容器留白，用于全宽页 */
+  bare?: boolean;
+}
+
+const {
+  title,
+  description = site.description,
+  type = 'website',
+  article,
+  image,
+  noindex = false,
+  bare = false,
+} = Astro.props;
+
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.description}`;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
+const ogImage = image ? absUrl(image) : absUrl('/og');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': type === 'article' ? 'BlogPosting' : 'WebSite',
+  headline: title ?? site.name,
+  description,
+  url: canonical,
+  image: ogImage,
+  author: { '@type': 'Person', name: site.author },
+  publisher: { '@type': 'Person', name: site.name },
+  ...(article?.publishedTime && { datePublished: article.publishedTime }),
+  ...(article?.modifiedTime && { dateModified: article.modifiedTime }),
+  ...(article?.tags?.length && { keywords: article.tags.join(', ') }),
+};
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content={noindex ? 'noindex,nofollow' : 'index,follow'} />
+
+    <!-- Open Graph / Twitter -->
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title ?? site.name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title ?? site.name} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    {article?.publishedTime && <meta property="article:published_time" content={article.publishedTime} />}
+    {article?.modifiedTime && <meta property="article:modified_time" content={article.modifiedTime} />}
+    {article?.tags?.map((t) => <meta property="article:tag" content={t} />)}
+
+    <!-- 主题色（跟随深浅色） -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbf9" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#16181c" />
+
+    <link rel="manifest" href={new URL("manifest.webmanifest", Astro.site ?? Astro.url).href} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={site.name}
+      href={new URL('rss.xml', Astro.site ?? Astro.url).href}
+    />
+
+    <ThemeInit />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <slot name="head" />
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+    <Header />
+    <Search />
+
+    <main id="main" class:list={['site-main', { bare }]}>
+      <slot />
+    </main>
+
+    <Footer />
+
+    <script>
+      // 页面内锚点跳转时补偿 sticky header 高度
+      const OFFSET = 72;
+      document.addEventListener('click', (e) => {
+        const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+        if (!a) return;
+        const id = decodeURIComponent(a.getAttribute('href')!.slice(1));
+        const target = document.getElementById(id);
+        if (!target) return;
+        e.preventDefault();
+        const top = target.getBoundingClientRect().top + window.scrollY - OFFSET;
+        window.scrollTo({ top, behavior: 'smooth' });
+        history.replaceState(null, '', `#${id}`);
+      });
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  /* 手动深浅色覆盖：只在用户主动切换后才生效，默认仍跟随系统 */
+  :root[data-theme='dark'] {
+    --bg: #16181c;
+    --bg-soft: #1d2024;
+    --bg-card: #1d2024;
+    --text: #e6e6e4;
+    --text-soft: #a8b0b8;
+    --text-faint: #6e7681;
+    --border: #2a2e34;
+    --brand: #6fbf95;
+    --brand-soft: #1e2b25;
+    --accent: #e08a52;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  }
+  :root[data-theme='light'] {
+    --bg: #fbfbf9;
+    --bg-soft: #f4f4f0;
+    --bg-card: #ffffff;
+    --text: #1f2328;
+    --text-soft: #57606a;
+    --text-faint: #8c959f;
+    --border: #e5e5e0;
+    --brand: #2f6f4f;
+    --brand-soft: #e7f0ea;
+    --accent: #b4531a;
+    --shadow: 0 1px 2px rgba(31, 35, 40, 0.04), 0 8px 24px -12px rgba(31, 35, 40, 0.12);
+  }
+
+  .site-main {
+    min-height: 60vh;
+    padding-block: 2.5rem 1rem;
+  }
+
+  /* 页面标题区 */
+  .page-head { margin-bottom: 2rem; }
+  .page-head h1 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+    letter-spacing: -0.03em;
+  }
+  .page-head p { margin: 0; color: var(--text-soft); }
+
+  /* 列表骨架 */
+  .post-list { list-style: none; margin: 0; padding: 0; }
+  .empty {
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    color: var(--text-soft);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+</style>

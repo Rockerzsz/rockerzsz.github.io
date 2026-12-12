@@ -1,0 +1,54 @@
+---
+import Base from '@/layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Base title="页面走丢了" description="404" noindex>
+  <div class="container container-narrow notfound">
+    <p class="code">404</p>
+    <h1>这个页面不存在</h1>
+    <p class="muted">
+      链接可能已失效，或者文章换了个地址。可以去下面几个地方找找：
+    </p>
+    <ul>
+      <li><a href={base + '/'}>回到首页</a></li>
+      <li><a href={base + '/blog'}>浏览全部文章</a></li>
+      <li><a href={base + '/archive'}>按年份归档</a></li>
+      <li><a href={base + '/tags'}>按标签找</a></li>
+    </ul>
+    <p class="muted" style="font-size:.85rem">
+      提示：按 <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> 可直接站内搜索。
+    </p>
+  </div>
+</Base>
+
+<style>
+  .notfound { padding-block: 4rem; text-align: center; }
+  .code {
+    margin: 0;
+    font-size: clamp(4rem, 3rem + 8vw, 8rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.06em;
+    color: var(--brand);
+    opacity: 0.85;
+  }
+  h1 { margin: 0.5rem 0 0.75rem; font-size: 1.5rem; }
+  ul {
+    list-style: none; padding: 0; margin: 1.75rem 0;
+    display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center;
+  }
+  li a {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-soft);
+  }
+  li a:hover { color: var(--brand); border-color: var(--brand); text-decoration: none; }
+  kbd {
+    font-family: var(--font-mono); font-size: 0.8em;
+    padding: 0.1em 0.4em; border: 1px solid var(--border);
+    border-bottom-width: 2px; border-radius: 4px;
+  }
+</style>

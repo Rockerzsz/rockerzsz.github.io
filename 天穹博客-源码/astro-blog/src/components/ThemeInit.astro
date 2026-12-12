@@ -1,0 +1,14 @@
+---
+// 内联在 <head> 最前面执行，避免深浅色切换出现白屏闪烁（FOUC）
+---
+
+<script is:inline>
+  (function () {
+    try {
+      var t = localStorage.getItem('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+      else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = 'dark';
+    } catch (e) {}
+  })();
+</script>

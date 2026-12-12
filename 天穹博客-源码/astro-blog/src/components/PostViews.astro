@@ -1,0 +1,49 @@
+---
+interface Props { slug: string }
+const { slug } = Astro.props;
+const endpoint = import.meta.env.PUBLIC_ANALYTICS_ENDPOINT ?? '';
+---
+
+<!--
+  访问计数：可选能力，不配置也能正常跑。
+  1) 部署到 Cloudflare Pages：按 README 部署 functions/views.ts，
+     设 PUBLIC_ANALYTICS_ENDPOINT=https://你的域名/api/views
+  2) 不配置：组件自动隐藏，不产生任何请求。
+-->
+<span class="views" data-slug={slug} data-endpoint={endpoint} hidden>
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" /><circle cx="12" cy="12" r="3" />
+  </svg>
+  <span class="views-num">—</span> 次阅读
+</span>
+
+<script>
+  const el = document.querySelector<HTMLElement>('.views');
+  const slug = el?.dataset.slug;
+  const base = el?.dataset.endpoint;
+  if (el && slug && base) {
+    const num = el.querySelector('.views-num')!;
+    const isAll = el.dataset.mode === 'all';
+    const url = isAll ? `${base}-all` : `${base}?slug=${encodeURIComponent(slug)}`;
+    el.hidden = false;
+    fetch(url, { method: isAll ? 'GET' : 'POST' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d: { total?: number; count?: number }) => {
+        num.textContent = String(d.total ?? d.count ?? 0);
+      })
+      .catch(() => {
+        el.hidden = true; // 统计服务不可用就安静隐藏，不影响阅读
+      });
+  }
+</script>
+
+<style>
+  .views {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--text-faint);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

@@ -1,0 +1,81 @@
+---
+import { site } from '@/site.config';
+const year = new Date().getFullYear();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-col">
+      <p class="footer-name">{site.name}</p>
+      <p class="faint footer-bio">{site.description}</p>
+    </div>
+
+    <div class="footer-col">
+      <p class="footer-h">导航</p>
+      <ul>
+        {site.nav.map((i) => <li><a href={base + i.href}>{i.label}</a></li>)}
+        <li><a href={base + site.adminPath}>后台管理</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <p class="footer-h">Elsewhere</p>
+      <ul>
+        {site.social.github && <li><a href={site.social.github} rel="me">GitHub</a></li>}
+        {site.social.email && <li><a href={site.social.email}>Email</a></li>}
+        {site.social.twitter && <li><a href={site.social.twitter} rel="me">Twitter</a></li>}
+        {site.social.bilibili && <li><a href={site.social.bilibili} rel="me">Bilibili</a></li>}
+        <li><a href={base + '/rss.xml'}>RSS</a></li>
+        <li><a href={base + '/sitemap-index.xml'}>Sitemap</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="container footer-bar">
+    <span class="faint">© {year} {site.author}. 本站内容除注明外均按 CC BY-NC-SA 4.0 授权。</span>
+    <span class="faint footer-build">
+      Built with <a href="https://astro.build" rel="noopener">Astro</a> ·
+      Hosted on <a href="https://pages.github.com" rel="noopener">GitHub Pages</a> ·
+      {import.meta.env.PUBLIC_ANALYTICS_ENDPOINT ? (
+        <a href={base + '/archive'}>访问统计</a>
+      ) : (
+        <a href={base + '/rss.xml'}>RSS 订阅</a>
+      )}
+    </span>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: 4rem;
+    border-top: 1px solid var(--border);
+    background: var(--bg-soft);
+    font-size: 0.875rem;
+  }
+  .footer-inner {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 2rem;
+    padding-block: 2.5rem 1.5rem;
+  }
+  .footer-name { margin: 0 0 0.4rem; font-weight: 700; color: var(--text); }
+  .footer-bio { margin: 0; max-width: 26rem; }
+  .footer-h { margin: 0 0 0.6rem; color: var(--text); font-weight: 600; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li + li { margin-top: 0.35rem; }
+  a { color: var(--text-soft); }
+  a:hover { color: var(--brand); }
+  .footer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.2rem;
+    justify-content: space-between;
+    padding-block: 1rem 1.6rem;
+    border-top: 1px solid var(--border);
+  }
+  @media (max-width: 760px) {
+    .footer-inner { grid-template-columns: 1fr 1fr; }
+    .footer-col:first-child { grid-column: 1 / -1; }
+  }
+</style>
