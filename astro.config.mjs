@@ -4,8 +4,8 @@ import { defineConfig } from 'astro/config';
 // 用户站点  -> https://<用户名>.github.io
 // 项目站点  -> https://<用户名>.github.io/<仓库名>/
 export default defineConfig({
-  site: 'https://yourname.github.io',
-  base: '/',
+  site: 'https://jin-cha-droid.github.io',
+  base: '/jin-cha-droid.github.io',
   trailingSlash: 'ignore',
   build: {
     inlineStylesheets: 'auto',
