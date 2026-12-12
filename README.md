@@ -1,4 +1,4 @@
-# Astro 博客 · 零服务器 · 零本地安装
+# Astro 博客 · 无服务器 · 零本地安装
 
 一个前台 + 后台俱全的博客。**不需要买服务器，不需要在你电脑上安装任何东西。**
 文章是仓库里的 Markdown 文件，`git push` 后 GitHub Actions 自动构建，GitHub Pages 自动发布。
