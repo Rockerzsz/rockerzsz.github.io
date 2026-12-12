@@ -1,0 +1,168 @@
+---
+import Base from '@/layouts/Base.astro';
+import PostCard from '@/components/PostCard.astro';
+import { getPosts, getNotes, groupByTag, formatDate } from '@/lib/content';
+import { site } from '@/site.config';
+
+const posts = await getPosts();
+const notes = await getNotes();
+const [featured, ...rest] = posts;
+const topTags = groupByTag(posts).slice(0, 12);
+const recentNotes = notes.slice(0, 5);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Base>
+  <section class="hero fade-in">
+    <p class="hero-hi">👋 你好，我是{site.author}</p>
+    <h1 class="hero-title">{site.name}</h1>
+    <p class="hero-desc">{site.description}</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href={base + '/blog'}>开始阅读 →</a>
+      <a class="btn" href={base + '/about'}>关于我</a>
+      <a class="btn" href={base + '/rss.xml'} aria-label="RSS 订阅">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" /><circle cx="5" cy="19" r="1.4" fill="currentColor" />
+        </svg>
+        RSS
+      </a>
+    </div>
+    <dl class="hero-stats">
+      <div><dt>文章</dt><dd>{posts.length}</dd></div>
+      <div><dt>随笔</dt><dd>{notes.length}</dd></div>
+      <div><dt>标签</dt><dd>{groupByTag(posts).length}</dd></div>
+      <div><dt>更新于</dt><dd>{posts[0] ? formatDate(posts[0].data.date) : '—'}</dd></div>
+    </dl>
+  </section>
+
+  <div class="home-grid">
+    <div class="home-main">
+      {featured && (
+        <section>
+          <h2 class="section-title">最新文章</h2>
+          <PostCard post={featured} variant="featured" />
+        </section>
+      )}
+
+      {rest.length > 0 && (
+        <section style="margin-top:2.5rem">
+          <h2 class="section-title">往期</h2>
+          <div class="post-list">
+            {rest.slice(0, 6).map((p) => <PostCard post={p} />)}
+          </div>
+          <p style="margin-top:1.5rem"><a class="btn" href={base + '/blog'}>查看全部 {posts.length} 篇文章 →</a></p>
+        </section>
+      )}
+
+      {posts.length === 0 && (
+        <div class="empty">
+          <p>还没有文章。</p>
+          <p>在 <code>src/content/blog/</code> 放一个 <code>.md</code> 文件，或打开 <a href={base + site.adminPath}>后台</a> 新建。</p>
+        </div>
+      )}
+    </div>
+
+    <aside class="home-side">
+      {topTags.length > 0 && (
+        <section class="side-block">
+          <h2 class="section-title">热门标签</h2>
+          <div class="tag-cloud">
+            {topTags.map(([tag, list]) => (
+              <a class="tag-chip" href={base + `/tags/${encodeURIComponent(tag)}/`}>
+                {tag}<sup>{list.length}</sup>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {recentNotes.length > 0 && (
+        <section class="side-block">
+          <h2 class="section-title">随手记</h2>
+          <ul class="note-list">
+            {recentNotes.map((n) => (
+              <li>
+                <a href={base + `/notes/${n.id}/`}>{n.data.title}</a>
+                <time datetime={n.data.date.toISOString()}>{formatDate(n.data.date)}</time>
+              </li>
+            ))}
+          </ul>
+          <p class="faint" style="font-size:.82rem;margin:.75rem 0 0">
+            <a href={base + '/notes'}>全部随笔 →</a>
+          </p>
+        </section>
+      )}
+
+      <section class="side-block card promo">
+        <h2 class="section-title">这个博客</h2>
+        <p class="muted" style="font-size:.88rem;margin:0">
+          静态生成，无数据库、无服务器费用。文章是 Markdown 文件，
+          在 <a href={base + site.adminPath}>后台</a> 写完点保存，
+          GitHub Actions 自动构建并发布。
+        </p>
+      </section>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .hero {
+    padding: 1.5rem 0 2.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2.5rem;
+  }
+  .hero-hi { margin: 0 0 0.5rem; color: var(--text-soft); font-size: 0.95rem; }
+  .hero-title {
+    margin: 0;
+    font-size: clamp(1.9rem, 1.4rem + 2.4vw, 3rem);
+    letter-spacing: -0.04em;
+    line-height: 1.15;
+  }
+  .hero-desc {
+    margin: 0.9rem 0 1.5rem;
+    max-width: 34rem;
+    color: var(--text-soft);
+    font-size: 1.05rem;
+  }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+  .hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    margin: 2rem 0 0;
+  }
+  .hero-stats div { display: flex; align-items: baseline; gap: 0.4rem; }
+  .hero-stats dt { color: var(--text-faint); font-size: 0.8rem; margin: 0; }
+  .hero-stats dd {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .home-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    gap: 3rem;
+    align-items: start;
+  }
+  .home-side { position: sticky; top: 5.5rem; display: grid; gap: 1.75rem; }
+  .side-block { min-width: 0; }
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .tag-cloud sup { font-size: 0.65rem; opacity: 0.7; margin-left: 0.15rem; }
+
+  .note-list { list-style: none; margin: 0; padding: 0; }
+  .note-list li { padding: 0.55rem 0; border-bottom: 1px dashed var(--border); }
+  .note-list li:last-child { border-bottom: 0; }
+  .note-list a { display: block; color: var(--text); font-size: 0.92rem; line-height: 1.5; }
+  .note-list a:hover { color: var(--brand); }
+  .note-list time { color: var(--text-faint); font-size: 0.75rem; }
+
+  .promo { padding: 1.1rem 1.2rem; }
+
+  @media (max-width: 900px) {
+    .home-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+    .home-side { position: static; }
+  }
+</style>

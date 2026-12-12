@@ -1,0 +1,100 @@
+---
+import Base from '@/layouts/Base.astro';
+import { getPosts, groupByTag, groupByCategory } from '@/lib/content';
+import { site } from '@/site.config';
+
+const posts = await getPosts();
+const tags = groupByTag(posts);
+const categories = groupByCategory(posts);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Base title="关于" description={`关于 ${site.author} 和这个博客。`}>
+  <div class="container container-narrow about">
+    <header class="page-head">
+      <h1>关于</h1>
+    </header>
+
+    <div class="about-grid">
+      <div class="prose">
+        <p>{site.bio}</p>
+        <h2>这个博客怎么写</h2>
+        <p>
+          所有文章都是仓库里的 Markdown 文件，写作时只关心内容：打开
+          <a href={base + site.adminPath}>/admin</a> 可在浏览器里可视化编辑，
+          也可以直接用编辑器写完后 <code>git push</code>。
+          保存即触发 GitHub Actions 构建，几分钟后自动上线，全程没有服务器和数据库。
+        </p>
+        <h2>技术栈</h2>
+        <ul>
+          <li><strong>生成</strong>：Astro 静态站点生成，默认零 JS，首屏只加载必要脚本</li>
+          <li><strong>托管</strong>：GitHub Pages（可再加 Cloudflare Pages 双活）</li>
+          <li><strong>后台</strong>：Decap CMS，登录 GitHub 后在网页里改内容并提交</li>
+          <li><strong>评论</strong>：giscus，评论存在本仓库的 Discussions 里</li>
+          <li><strong>搜索</strong>：Pagefind，构建时生成索引的纯静态全文检索</li>
+          <li><strong>皮肤</strong>：三套主题一套代码，改一行 import 即可换风格</li>
+          <li><strong>样式</strong>：原生 CSS + 设计令牌，跟随系统深浅色，可手动覆盖</li>
+        </ul>
+        <h2>联系方式</h2>
+        <ul>
+          {site.social.github && <li>GitHub：<a href={site.social.github} rel="me">{site.social.github.replace('https://', '')}</a></li>}
+          {site.social.email && <li>Email：<a href={site.social.email}>{site.social.email.replace('mailto:', '')}</a></li>}
+          <li>RSS：<a href={base + '/rss.xml'}>订阅更新</a></li>
+        </ul>
+      </div>
+
+      <aside class="stats">
+        <div class="stat-card card">
+          <p class="s-num">{posts.length}</p><p class="s-label">篇文章</p>
+        </div>
+        <div class="stat-card card">
+          <p class="s-num">{categories.length}</p><p class="s-label">个分类</p>
+        </div>
+        <div class="stat-card card">
+          <p class="s-num">{tags.length}</p><p class="s-label">个标签</p>
+        </div>
+        <div class="stat-card card wide">
+          <p class="s-h">分类分布</p>
+          <div class="bars">
+            {categories.map(([c, list]) => (
+              <div class="bar-row">
+                <span class="bar-name">{c}</span>
+                <span class="bar-track"><span class="bar-fill" style={`width:${(list.length / posts.length) * 100}%`} /></span>
+                <span class="bar-num">{list.length}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    gap: 3rem;
+    align-items: start;
+  }
+  .stats { display: grid; gap: 0.85rem; position: sticky; top: 5.5rem; }
+  .stat-card { padding: 1rem 1.15rem; }
+  .s-num { margin: 0; font-size: 1.75rem; font-weight: 700; line-height: 1.1; color: var(--brand); }
+  .s-label { margin: 0.15rem 0 0; font-size: 0.8rem; color: var(--text-faint); }
+  .s-h { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600; }
+  .bars { display: grid; gap: 0.5rem; }
+  .bar-row { display: grid; grid-template-columns: 4.5rem 1fr 1.5rem; align-items: center; gap: 0.5rem; font-size: 0.78rem; }
+  .bar-name { color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { height: 6px; border-radius: 4px; background: var(--bg-soft); overflow: hidden; }
+  .bar-fill { display: block; height: 100%; background: var(--brand); border-radius: 4px; }
+  .bar-num { text-align: right; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+  :global(.about code) {
+    font-family: var(--font-mono); font-size: 0.85em;
+    padding: 0.1em 0.35em; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 4px;
+  }
+  @media (max-width: 860px) {
+    .about-grid { grid-template-columns: 1fr; }
+    .stats { position: static; grid-template-columns: repeat(3, 1fr); }
+    .stat-card.wide { grid-column: 1 / -1; }
+  }
+</style>

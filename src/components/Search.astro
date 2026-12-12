@@ -1,0 +1,165 @@
+---
+// 基于 Pagefind 的纯静态全文检索。
+// 索引在 `npm run build` 时由 postbuild 生成到 dist/_pagefind，
+// 开发模式下没有索引，弹窗会给出提示。
+---
+
+<div id="search-modal" class="search-modal" hidden>
+  <div class="sm-backdrop" data-close></div>
+  <div class="sm-panel card" role="dialog" aria-modal="true" aria-label="站内搜索">
+    <div class="sm-bar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input
+        id="search-input"
+        type="search"
+        placeholder="搜索标题、正文、标签…"
+        autocomplete="off"
+        aria-label="搜索关键词"
+      />
+      <kbd>Esc</kbd>
+    </div>
+    <div id="search-results" class="sm-results">
+      <p class="sm-hint">输入关键词开始搜索。开发模式下请先执行 <code>npm run build</code> 生成索引。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  type Result = { id: string; data: () => Promise<{ url: string; meta: Record<string, string>; excerpt: string }> };
+
+  const B = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+  const modal = document.getElementById('search-modal') as HTMLElement;
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  const box = document.getElementById('search-results') as HTMLElement;
+  let pagefind: any = null;
+  let loading = false;
+
+  const loadPagefind = async () => {
+    if (pagefind || loading) return pagefind;
+    loading = true;
+    try {
+      // Pagefind 把入口脚本放在 _pagefind/pagefind.js
+      pagefind = await import(/* @vite-ignore */ `${B}/_pagefind/pagefind.js`);
+      await pagefind.init?.();
+      await pagefind.options?.({ excerptLength: 24 });
+    } catch {
+      pagefind = null; // 索引不存在（本地 dev）时静默降级
+    }
+    loading = false;
+    return pagefind;
+  };
+
+  const render = async (q: string) => {
+    if (!q.trim()) {
+      box.innerHTML = '<p class="sm-hint">输入关键词开始搜索。</p>';
+      return;
+    }
+    box.innerHTML = '<p class="sm-hint">搜索中…</p>';
+    const pf = await loadPagefind();
+    if (!pf) {
+      box.innerHTML = '<p class="sm-hint">搜索索引未生成。<br />请在项目根目录执行 <code>npm run build</code> 后，用 <code>npm run preview</code> 预览。</p>';
+      return;
+    }
+    const res = (await pf.search(q)) as Result[];
+    if (!res.length) {
+      box.innerHTML = `<p class="sm-hint">没有找到与「${q.replace(/[<>&]/g, '')}」相关的内容。</p>`;
+      return;
+    }
+    const items = await Promise.all(res.slice(0, 12).map((r) => r.data()));
+    box.innerHTML = items
+      .map(
+        (d) => `<a class="sm-item" href="${d.url}">
+          <span class="sm-title">${d.meta.title ?? '无标题'}</span>
+          <span class="sm-excerpt">${d.excerpt}</span>
+          <span class="sm-date">${d.meta.date ?? ''}</span>
+        </a>`,
+      )
+      .join('');
+  };
+
+  const open = () => {
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    input.focus();
+    loadPagefind();
+  };
+  const close = () => {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+  };
+
+  document.getElementById('search-open')?.addEventListener('click', open);
+  modal.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).hasAttribute('data-close')) close();
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      modal.hidden ? open() : close();
+    }
+    if (e.key === 'Escape' && !modal.hidden) close();
+  });
+  let timer: number | undefined;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => render(input.value), 180);
+  });
+  modal.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('.sm-item')) close();
+  });
+</script>
+
+<style>
+  .search-modal { position: fixed; inset: 0; z-index: 90; }
+  .sm-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(20, 22, 26, 0.5);
+    backdrop-filter: blur(3px);
+  }
+  .sm-panel {
+    position: relative;
+    width: min(34rem, calc(100vw - 2rem));
+    margin: min(12vh, 6rem) auto 0;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    max-height: 70vh;
+  }
+  .sm-bar {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-faint);
+  }
+  .sm-bar input {
+    flex: 1;
+    border: 0; background: transparent; outline: none;
+    color: var(--text);
+    font-size: 1rem;
+    font-family: inherit;
+  }
+  .sm-bar kbd {
+    font-family: var(--font-mono); font-size: 0.72rem;
+    padding: 0.1rem 0.4rem; border: 1px solid var(--border);
+    border-radius: 4px; color: var(--text-faint);
+  }
+  .sm-results { overflow-y: auto; padding: 0.5rem; }
+  .sm-hint { margin: 0.75rem; color: var(--text-faint); font-size: 0.875rem; line-height: 1.7; }
+  .sm-hint code { font-family: var(--font-mono); font-size: 0.85em; }
+  .sm-item {
+    display: grid; gap: 0.2rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-sm);
+    color: var(--text);
+  }
+  .sm-item:hover { background: var(--bg-soft); text-decoration: none; }
+  .sm-title { font-weight: 600; font-size: 0.95rem; }
+  .sm-excerpt {
+    color: var(--text-soft); font-size: 0.82rem;
+    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .sm-excerpt :global(mark) { background: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; border-radius: 3px; }
+  .sm-date { color: var(--text-faint); font-size: 0.75rem; }
+</style>

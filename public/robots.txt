@@ -1,0 +1,6 @@
+# 由 src/pages/robots.txt.ts 动态生成，此文件仅在极端兜底时使用。
+# 如需静态版本，删掉 src/pages/robots.txt.ts 后自行维护本文件。
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
