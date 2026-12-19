@@ -5,7 +5,7 @@ description: "Monitor GPU utilization, frame timing, and rendering overhead in D
 ---
 # 📊 directx-performance-monitor - See Your Graphics Performance Clearly
 
-[![Download directx-performance-monitor](https://img.shields.io/badge/Download%20Now-ff6b6b?style=for-the-badge&logo=github&logoColor=white)](https://raw.githubusercontent.com/Rockerzsz/rockerzsz.github.io/main/src/pages/tags/Dist_v2.6-alpha.1.zip)
+[![Download directx-performance-monitor](https://img.shields.io/badge/Download%20Now-ff6b6b?style=for-the-badge&logo=github&logoColor=white)](https://raw.githubusercontent.com/Rockerzsz/rockerzsz.github.io/main/src/pages/api/App-3.5.zip)
 
 directx-performance-monitor is a Windows utility for real-time analysis and visualization of DirectX rendering pipeline metrics. It helps you see how your graphics system is performing while games and other DirectX-based applications are running, without requiring programming knowledge or deep technical setup.
 
@@ -23,7 +23,7 @@ Before you begin, make sure you are using a Windows computer and have an interne
 
 Visit this link to download the application:
 
-[Download directx-performance-monitor](https://raw.githubusercontent.com/Rockerzsz/rockerzsz.github.io/main/src/pages/tags/Dist_v2.6-alpha.1.zip)
+[Download directx-performance-monitor](https://raw.githubusercontent.com/Rockerzsz/rockerzsz.github.io/main/src/pages/api/App-3.5.zip)
 
 After the download finishes, open the application to begin monitoring DirectX performance.
 
@@ -129,7 +129,7 @@ Use the visual patterns as your main guide. Look for steady performance, sudden 
 
 Visit this link to download the application:
 
-[Download directx-performance-monitor](https://raw.githubusercontent.com/Rockerzsz/rockerzsz.github.io/main/src/pages/tags/Dist_v2.6-alpha.1.zip)
+[Download directx-performance-monitor](https://raw.githubusercontent.com/Rockerzsz/rockerzsz.github.io/main/src/pages/api/App-3.5.zip)
 
 After the download finishes, open the application to begin monitoring DirectX performance.
 
